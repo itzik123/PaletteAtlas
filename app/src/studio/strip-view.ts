@@ -2,6 +2,7 @@ import type { Srgb } from '@palette-atlas/color';
 import type { Strip } from '@palette-atlas/strip';
 import { ArrowSteps } from '../arrow-steps.ts';
 import { paintImage } from '../image-adapters.ts';
+import { colorName } from './color-name.ts';
 
 /**
  * The strip, drawn big, with a marker that pins one segment and shows its color in a bubble.
@@ -14,6 +15,7 @@ export class StripView {
   readonly #marker = document.createElement('div');
   readonly #steps: ArrowSteps;
   #segments = 0;
+  #color: Srgb | undefined;
 
   constructor(onPoint: (segment: number | undefined) => void) {
     this.element.className = 'strip-stack';
@@ -21,7 +23,8 @@ export class StripView {
     this.#steps = new ArrowSteps(this.#canvas, {
       name: 'Strip',
       onStep: onPoint,
-      describe: (segment) => (segment === undefined ? `${this.#segments} stripes` : `Stripe ${segment + 1} of ${this.#segments}`),
+      describe: (segment) =>
+        segment === undefined ? `${this.#segments} stripes` : `Stripe ${segment + 1} of ${this.#segments}, ${colorName(this.#color)}`,
     });
     this.#marker.className = 'segment-marker';
     this.#marker.setAttribute('aria-hidden', 'true');
@@ -53,11 +56,13 @@ export class StripView {
     this.#marker.style.setProperty('--span', String(1 / this.#segments));
     this.#marker.style.setProperty('--color', color?.toHex() ?? 'transparent');
     this.#marker.hidden = false;
+    this.#color = color;
     this.#steps.show(segment);
   }
 
   unmark(): void {
     this.#marker.hidden = true;
+    this.#color = undefined;
     this.#steps.show(undefined);
   }
 }
