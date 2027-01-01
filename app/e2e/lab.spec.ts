@@ -163,6 +163,29 @@ test('opens on the search’s end, still, where the system asks for less motion,
   await expect(replay).toHaveAttribute('aria-valuetext', 'Layer 1');
 });
 
+test('Page Up and Page Down follow the replay notches while arrows still scrub finely', async ({ page }) => {
+  // The full gallery has five layers. The fixture has only two.
+  await page.unroute('**/data/**');
+  await page.goto('/lab.html?like=Q1217187');
+  await skipToEnd(page);
+  const replay = page.getByRole('slider', { name: 'Replay' });
+  await replay.press('Home');
+  await replay.press('ArrowRight');
+  await expect(replay).toHaveValue('1');
+  for (const level of [3, 2, 1, 0]) {
+    await replay.press('PageUp');
+    await expect(replay).toHaveAttribute('aria-valuetext', 'Layer ' + level);
+  }
+  await replay.press('PageUp');
+  expect(await replay.inputValue()).toEqual(await replay.getAttribute('max'));
+  for (const level of [0, 1, 2, 3, 4]) {
+    await replay.press('PageDown');
+    await expect(replay).toHaveAttribute('aria-valuetext', 'Layer ' + level);
+  }
+  await expect(replay).toHaveValue('0');
+  await expect(replay).toBeFocused();
+});
+
 test('never lets the layers’ labels run into one another, leaving them out where the boards lie too close', async ({ page }) => {
   // The site's own gallery, five layers deep (the fixture's two always have room), its pictures left out.
   await page.unroute('**/data/**');

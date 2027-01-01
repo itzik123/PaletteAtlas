@@ -32,7 +32,20 @@ export class ReplayControls {
     this.#scrubber.min = '0';
     this.#scrubber.step = '1';
     this.#scrubber.setAttribute('aria-label', 'Replay');
+    this.#scrubber.setAttribute('aria-description', 'Page Up and Page Down move between layers.');
     this.#scrubber.addEventListener('input', () => listener.onSeek(this.#scrubber.valueAsNumber));
+    // Each notch is the start of a layer. Keep the arrows' fine step and Home and End.
+    this.#scrubber.addEventListener('keydown', (event) => {
+      if (!this.#clock || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
+      event.preventDefault();
+      const { segments, duration } = this.#clock;
+      const time = this.#scrubber.valueAsNumber;
+      const next = event.key === 'PageUp'
+        ? segments.find(({ start }) => start > time)?.start ?? duration
+        : segments.findLast(({ start }) => start < time)?.start ?? 0;
+      listener.onSeek(next);
+    });
     this.#notches.className = 'notches';
     const scrub = document.createElement('div');
     scrub.className = 'scrub';
