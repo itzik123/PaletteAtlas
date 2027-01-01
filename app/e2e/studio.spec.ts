@@ -318,6 +318,44 @@ test('fits a desktop window without scrolling, before an image and with one', as
   }
 });
 
+test('opening a sample with the keyboard keeps focus in the Studio and names the painting', async ({ page }) => {
+  await page.getByRole('button', { name: /Mona Lisa/ }).press('Enter');
+  const another = page.getByRole('button', { name: 'New image' });
+  await expect(another).toBeFocused();
+  await expect(page.getByRole('status')).toHaveText('Loaded Mona Lisa.');
+});
+
+test('a painting opened from the Atlas announces its title without moving focus', async ({ page }) => {
+  await serveFixtureGallery(page);
+  await page.goto('/?painting=Q1217187');
+  await expect(page.getByRole('status')).toHaveText('Loaded Calumny of Apelles.');
+  await expect(page.locator('body')).toBeFocused();
+});
+
+test('an image pasted before the first Tab announces its name without moving focus', async ({ page }) => {
+  await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(8, 8);
+    canvas.getContext('2d')?.fillRect(0, 0, 8, 8);
+    const data = new DataTransfer();
+    data.items.add(new File([await canvas.convertToBlob()], 'Ink.png', { type: 'image/png' }));
+    window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data }));
+  });
+  await expect(page.getByRole('status')).toHaveText('Loaded Ink.');
+  await expect(page.locator('body')).toBeFocused();
+});
+
+test('a visitor who moved on keeps focus while the painting loads', async ({ page }) => {
+  const help = page.getByRole('button', { name: 'How it works' });
+  await page.route(MONA_LISA_IMAGE, async (route) => {
+    await help.focus();
+    await route.continue();
+  });
+  await page.getByRole('button', { name: /Mona Lisa/ }).press('Enter');
+  await expect(page.getByRole('button', { name: 'New image' })).toBeVisible();
+  await expect(help).toBeFocused();
+  await expect(page.getByRole('status')).toBeEmpty();
+});
+
 test('a painting clicked on the sample wall becomes its strip', async ({ page }) => {
   await page.getByRole('button', { name: /Mona Lisa/ }).click();
   await expect(page.getByRole('img', { name: 'Mona Lisa' })).toBeVisible();
