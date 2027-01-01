@@ -18,19 +18,23 @@ const SWATCHES = ([
   neutral: r === g && g === b,
 }));
 
-// In the shadows a blue or brown sample can be closer than either neighboring
-// gray. For near-neutral colors, use only the lightness scale.
+// At very low lightness or chroma, the nearest swatch can lend a shadow
+// a misleading hue. Use the neutral scale in those two cases.
 const GRAYS = SWATCHES.filter((swatch) => swatch.neutral);
 const NEUTRAL_CHROMA = 0.02;
+const NEAR_BLACK = 0.22;
 
 /** An approximate spoken name for the color under the Studio marker. */
 export function colorName(marker: Srgb | undefined): string {
   if (!marker) return 'transparent';
   const { l, a, b } = OkLab.fromSrgb(marker);
-  const choices = Math.hypot(a, b) < NEUTRAL_CHROMA ? GRAYS : SWATCHES;
+  const choices = l < NEAR_BLACK || Math.hypot(a, b) < NEUTRAL_CHROMA ? GRAYS : SWATCHES;
+  // Brown sits between red and yellow. Keep cooler colors out of both browns.
+  const warm = marker.r > marker.g && marker.g > marker.b;
   let nearest = '';
   let best = Infinity;
   for (const { name, color } of choices) {
+    if (!warm && (name === 'brown' || name === 'dark brown')) continue;
     const distance = (color.l - l) ** 2 + (color.a - a) ** 2 + (color.b - b) ** 2;
     if (distance < best) {
       nearest = name;
