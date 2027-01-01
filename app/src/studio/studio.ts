@@ -42,6 +42,8 @@ export class Studio {
   readonly #toast = new Toast();
   /** The page's heading with an image: its name, for those who hear the page rather than see it. */
   readonly #heading = document.createElement('h1');
+  readonly #another = document.createElement('button');
+  readonly #loaded = document.createElement('div');
   readonly #reader: StripReader;
   readonly #intake: FileIntake;
   #strips: readonly NamedStrip[] = [];
@@ -63,7 +65,9 @@ export class Studio {
         if (sample) void this.#openSample(sample);
       },
     });
-    this.element.append(this.#intro(), this.#workspace(), dropOverlay(), this.#toast.element);
+    this.#loaded.setAttribute('role', 'status');
+    this.#loaded.className = 'visually-hidden';
+    this.element.append(this.#intro(), this.#workspace(), dropOverlay(), this.#toast.element, this.#loaded);
   }
 
   /**
@@ -92,7 +96,7 @@ export class Studio {
 
   /** What the page shows with an image: the picture, the axis to read it by, and its strip. */
   #workspace(): HTMLElement {
-    const another = document.createElement('button');
+    const another = this.#another;
     another.type = 'button';
     another.className = 'pill another';
     another.innerHTML = `${UPLOAD_ICON}<span>New image</span>`;
@@ -190,7 +194,13 @@ export class Studio {
     this.#heading.textContent = this.#title;
     this.#picture.show(picture, this.#title);
     this.#showAxis(this.#picker.axis);
+    // The sample wall and drop zone are about to disappear. Hand their focus to the first
+    // control by the picture, unless the visitor moved elsewhere while the image was opening.
+    const inStudio = this.element.contains(document.activeElement);
+    const leavingIntro = inStudio && this.element.dataset.state === 'empty';
     this.element.dataset.state = 'loaded';
+    if (leavingIntro) this.#another.focus();
+    this.#loaded.textContent = inStudio ? `Loaded ${this.#title}.` : '';
   }
 
   #showAxis(axis: AxisName): void {
