@@ -224,12 +224,45 @@ test('the strip steps along by keyboard too, uncovering each segment’s pixels 
   await expect.poll(() => veilColumns(page)).toBe(clearOnly([0, 1], SHRUNK_CUBE));
   await strip.press('ArrowRight');
   await expect.poll(() => veilColumns(page)).toBe(clearOnly([2, 3], SHRUNK_CUBE));
-  await expect(strip).toHaveAttribute('aria-valuetext', 'Stripe 2 of 128');
+  await expect(strip).toHaveAttribute('aria-valuetext', 'Stripe 2 of 128, gray');
   await strip.press('End');
   await strip.press('ArrowLeft');
   await expect.poll(() => veilColumns(page)).toBe(clearOnly([252, 253], SHRUNK_CUBE));
   await strip.press('Escape');
   await expect.poll(() => veilColumns(page)).toBe('c'.repeat(SHRUNK_CUBE));
+});
+
+test('the Strip names the marker color, including a stripe with no visible pixels', async ({ page }) => {
+  const dataTransfer = await page.evaluateHandle(async () => {
+    const canvas = new OffscreenCanvas(4, 1);
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('No drawing context');
+    context.fillStyle = 'navy';
+    context.fillRect(0, 0, 1, 1);
+    context.fillStyle = 'red';
+    context.fillRect(1, 0, 1, 1);
+    context.fillStyle = 'gray';
+    context.fillRect(2, 0, 1, 1);
+    const data = new DataTransfer();
+    data.items.add(new File([await canvas.convertToBlob()], 'stripes.png', { type: 'image/png' }));
+    return data;
+  });
+  const zone = page.getByRole('button', { name: /drop an image/i });
+  for (const event of ['dragenter', 'dragover', 'drop']) await zone.dispatchEvent(event, { dataTransfer });
+  await page.getByRole('radio', { name: 'Columns' }).check();
+  const strip = page.getByRole('slider', { name: 'Strip' });
+  await strip.hover({ position: { x: 10, y: 6 } });
+  await expect(strip).toHaveAttribute('aria-valuetext', 'Stripe 1 of 4, dark blue');
+  await strip.press('Home');
+  await expect(strip).toHaveAttribute('aria-valuetext', 'Stripe 1 of 4, dark blue');
+  await strip.press('ArrowRight');
+  await expect(strip).toHaveAttribute('aria-valuetext', 'Stripe 2 of 4, red');
+  await strip.press('ArrowRight');
+  await expect(strip).toHaveAttribute('aria-valuetext', 'Stripe 3 of 4, gray');
+  await strip.press('End');
+  await expect(strip).toHaveAttribute('aria-valuetext', 'Stripe 4 of 4, transparent');
+  await strip.press('Escape');
+  await expect(strip).toHaveAttribute('aria-valuetext', '4 stripes');
 });
 
 test('hovering the picture marks its segment on the strip and uncovers the pixels of that segment', async ({ page }) => {
