@@ -196,11 +196,13 @@ export class Studio {
     this.#showAxis(this.#picker.axis);
     // The sample wall and drop zone are about to disappear. Hand their focus to the first
     // control by the picture, unless the visitor moved elsewhere while the image was opening.
-    const inStudio = this.element.contains(document.activeElement);
+    const active = document.activeElement;
+    const inStudio = this.element.contains(active);
     const leavingIntro = inStudio && this.element.dataset.state === 'empty';
     this.element.dataset.state = 'loaded';
     if (leavingIntro) this.#another.focus();
-    this.#loaded.textContent = inStudio ? `Loaded ${this.#title}.` : '';
+    // A link from the Atlas or a paste can load a picture before the first Tab.
+    this.#loaded.textContent = inStudio || active === document.body ? `Loaded ${this.#title}.` : '';
   }
 
   #showAxis(axis: AxisName): void {
